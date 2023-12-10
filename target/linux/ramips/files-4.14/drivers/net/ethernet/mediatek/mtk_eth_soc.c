@@ -135,7 +135,7 @@ void fe_reset(u32 reset_bits)
 
 	t &= ~reset_bits;
 	rt_sysc_w32(t, SYSC_REG_RSTCTRL);
-	usleep_range(10, 20);
+	usleep_range(1000, 1200);
 }
 
 static inline void fe_int_disable(u32 mask)
