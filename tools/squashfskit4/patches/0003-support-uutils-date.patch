@@ -1,0 +1,15 @@
+--- a/squashfs-tools/version.sh
++++ b/squashfs-tools/version.sh
+@@ -27,11 +27,7 @@
+ fi
+ 
+ our_date() {
+-	if date --version 2>&1 | grep -q "GNU coreutils"; then
+-		date -d "@$1" "$2"
+-	else
+-		date -r "$1" "$2"
+-	fi
++	date -d "@$1" "$2" 2>/dev/null || date -r "$1" "$2"
+ }
+ 
+ try_version() {
