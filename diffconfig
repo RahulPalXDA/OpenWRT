@@ -1,4 +1,21 @@
 CONFIG_TARGET_ramips=y
 CONFIG_TARGET_ramips_mt76x8=y
 CONFIG_TARGET_ramips_mt76x8_DEVICE_tplink_tl-wr840n-v6.2=y
+# CONFIG_BUSYBOX_DEFAULT_FEATURE_IPV6 is not set
 CONFIG_DROPBEAR_ECC=y
+CONFIG_IMAGEOPT=y
+# CONFIG_IPV6 is not set
+# CONFIG_KERNEL_IPV6 is not set
+# CONFIG_KERNEL_KALLSYMS is not set
+# CONFIG_KERNEL_MAGIC_SYSRQ is not set
+# CONFIG_KERNEL_SWAP is not set
+# CONFIG_PACKAGE_kmod-nf-ipt6 is not set
+# CONFIG_PACKAGE_libip6tc is not set
+# CONFIG_PACKAGE_libpthread is not set
+# CONFIG_PACKAGE_libuclient is not set
+# CONFIG_PACKAGE_opkg is not set
+# CONFIG_PACKAGE_uclient-fetch is not set
+# CONFIG_PACKAGE_wpad-basic is not set
+CONFIG_PACKAGE_wpad-mini=y
+CONFIG_PREINITOPT=y
+CONFIG_TARGET_PREINIT_DISABLE_FAILSAFE=y
