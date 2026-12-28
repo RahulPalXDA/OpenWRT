@@ -242,6 +242,7 @@ ramips_setup_interfaces()
 	tplink,c50-v3|\
 	tplink,c50-v4|\
 	tplink,tl-mr3420-v5|\
+	tplink,tl-wr840n-v6.2|\
 	tplink,tl-wr842n-v5|\
 	tl-wr840n-v4|\
 	tl-wr840n-v5|\
