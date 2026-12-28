@@ -103,3 +103,36 @@ uci set wireless.default_radio0.key='YOUR_STRONG_PASSWORD'
 uci commit wireless
 wifi reload
 ```
+
+## 6. Flashing Over SSH (Fresh Flash, No Settings Preserved)
+
+Use **`sysupgrade.bin`** (not `factory.bin` — `factory.bin` is only for the stock TP-Link web UI).
+
+### From your computer
+
+```bash
+IMG="bin/targets/ramips/mt76x8/openwrt-ramips-mt76x8-tplink_tl-wr840n-v6.2-squashfs-sysupgrade.bin"
+
+# 1. Print expected SHA-256 locally
+sha256sum "$IMG"
+
+# 2. Copy image to router RAM (/tmp)
+scp -O "$IMG" root@192.168.1.1:/tmp/fw.bin
+```
+
+*(If your router's current OpenWrt doesn't have `sftp-server`, `-O` forces legacy SCP protocol. If it lacks Dropbear ECC, add `-oHostKeyAlgorithms=+ssh-rsa -oPubkeyAcceptedAlgorithms=+ssh-rsa` to `scp` and `ssh`.)*
+
+### On the router (`ssh root@192.168.1.1`)
+
+```sh
+# 3. Verify SHA-256 matches the output from step 1
+sha256sum /tmp/fw.bin
+
+# 4. Dry-run compatibility check
+sysupgrade -T /tmp/fw.bin
+
+# 5. Flash cleanly without preserving any settings (-n)
+sysupgrade -n -v /tmp/fw.bin
+```
+
+Wait ~30–60 seconds without unplugging power. The router will reboot with factory defaults and broadcast the open **`OpenWrt`** Wi-Fi network at `192.168.1.1`.
