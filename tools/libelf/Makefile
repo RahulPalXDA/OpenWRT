@@ -26,6 +26,7 @@ HOST_CONFIGURE_ARGS += \
 
 define Host/Configure
         (cd $(HOST_BUILD_DIR)/$(3); \
+                CC="$(HOSTCC) -std=gnu17 -Wno-implicit-int -Wno-implicit-function-declaration" \
                 $(HOST_CONFIGURE_CMD) \
                 $(HOST_CONFIGURE_ARGS); \
         )
