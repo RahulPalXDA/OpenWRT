@@ -31,6 +31,8 @@ HOST_CONFIGURE_ARGS += \
 	--disable-tls \
 	--disable-nls
 
+HOST_MAKE_FLAGS += MKDIR_P="$(HOST_BUILD_DIR)/config/install-sh -c -d"
+
 define Host/Prepare
 	$(call Host/Prepare/Default)
 	rm -rf $(HOST_BUILD_DIR)/doc
@@ -38,7 +40,7 @@ endef
 
 define Host/Install
 	$(Host/Install/Default)
-	$(MAKE) -C $(HOST_BUILD_DIR)/lib/uuid install
+	$(MAKE) -C $(HOST_BUILD_DIR)/lib/uuid $(HOST_MAKE_FLAGS) install
 	mkdir -p $(STAGING_DIR_HOST)/include/e2fsprogs
 	$(CP) $(STAGING_DIR_HOST)/include/uuid $(STAGING_DIR_HOST)/include/e2fsprogs/
 	rm -rf $(STAGING_DIR_HOST)/include/uuid
