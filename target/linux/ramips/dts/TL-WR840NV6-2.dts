@@ -11,10 +11,10 @@
 	model = "TP-Link TL-WR840N v6.20";
 
 	aliases {
-		led-boot = &led_power_green;
-		led-failsafe = &led_power_orange;
-		led-running = &led_power_green;
-		led-upgrade = &led_power_orange;
+		led-boot = &led_wan_red;
+		led-failsafe = &led_wan_red;
+		led-running = &led_wan_green;
+		led-upgrade = &led_wan_red;
 	};
 
 	chosen {
@@ -38,14 +38,12 @@
 	};
 
 	/*
-	 * GPIO assignments derived from stock kernel (Linux 2.6.36):
-	 *   GPIO38 (gpio1 6):  reset input, active-low
-	 *   GPIO39 (gpio1 7):  LAN LED output
-	 *   GPIO40 (gpio1 8):  WAN/Internet LED (dual-color pair with GPIO42)
-	 *   GPIO41 (gpio1 9):  SYS/Power LED (paired with GPIO43 direction)
-	 *   GPIO42 (gpio1 10): WAN/Internet LED (dual-color pair with GPIO40)
-	 *   GPIO43 (gpio1 11): SYS/Power LED pair
-	 *   GPIO44 (gpio1 12): WLAN 2.4 GHz LED output
+	 * Hardware-verified GPIO assignments on TL-WR840N v6.20 (3 front LEDs):
+	 *   GPIO38 (gpio1 6):  WPS/reset button input, active-low
+	 *   GPIO39 (gpio1 7):  LAN LED (green, active-low)
+	 *   GPIO40 (gpio1 8):  Internet/WAN LED (green, active-low)
+	 *   GPIO42 (gpio1 10): Internet/WAN LED (red, active-low)
+	 *   GPIO44 (gpio1 12): WLAN 2.4 GHz LED (green, active-low)
 	 */
 	leds {
 		compatible = "gpio-leds";
@@ -55,24 +53,14 @@
 			gpios = <&gpio1 7 GPIO_ACTIVE_LOW>;
 		};
 
-		wan_orange {
-			label = "tl-wr840n-v6.2:orange:wan";
+		led_wan_green: wan_green {
+			label = "tl-wr840n-v6.2:green:wan";
 			gpios = <&gpio1 8 GPIO_ACTIVE_LOW>;
 		};
 
-		led_power_green: power_green {
-			label = "tl-wr840n-v6.2:green:power";
-			gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;
-		};
-
-		wan_green {
-			label = "tl-wr840n-v6.2:green:wan";
+		led_wan_red: wan_red {
+			label = "tl-wr840n-v6.2:red:wan";
 			gpios = <&gpio1 10 GPIO_ACTIVE_LOW>;
-		};
-
-		led_power_orange: power_orange {
-			label = "tl-wr840n-v6.2:orange:power";
-			gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
 		};
 
 		wlan {
@@ -141,9 +129,8 @@
 &pinctrl {
 	state_default: pinctrl0 {
 		gpio {
-			ralink,group = "p0led_an", "p1led_an", "p2led_an",
-				       "p3led_an", "p4led_an", "perst",
-				       "wled_an";
+			ralink,group = "p1led_an", "p3led_an", "p4led_an",
+				       "perst", "wled_an";
 			ralink,function = "gpio";
 		};
 	};
