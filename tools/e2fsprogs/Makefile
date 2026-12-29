@@ -32,6 +32,8 @@ HOST_CONFIGURE_ARGS += \
 	--disable-nls \
 	--enable-threads=pth
 
+HOST_MAKE_FLAGS += MKDIR_P="mkdir -p"
+
 define Host/Prepare
 	$(call Host/Prepare/Default)
 	rm -rf $(HOST_BUILD_DIR)/doc
@@ -39,7 +41,7 @@ endef
 
 define Host/Install
 	$(Host/Install/Default)
-	$(MAKE) -C $(HOST_BUILD_DIR)/lib/uuid install
+	$(MAKE) -C $(HOST_BUILD_DIR)/lib/uuid $(HOST_MAKE_FLAGS) install
 	mkdir -p $(STAGING_DIR_HOST)/include/e2fsprogs
 	$(CP) $(STAGING_DIR_HOST)/include/uuid $(STAGING_DIR_HOST)/include/e2fsprogs/
 	rm -rf $(STAGING_DIR_HOST)/include/uuid
