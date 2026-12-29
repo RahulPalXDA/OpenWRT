@@ -18,6 +18,8 @@ PKG_HASH:=7ee4abbcfac03d8a6e1a8a3440558a3d239d6b858585063e745c760957725ecc
 
 PKG_FIXUP := autoreconf
 
+HOST_CONFIGURE_VARS += ac_cv_type_ptrdiff_t=yes
+
 include $(INCLUDE_DIR)/host-build.mk
 
 $(eval $(call HostBuild))
