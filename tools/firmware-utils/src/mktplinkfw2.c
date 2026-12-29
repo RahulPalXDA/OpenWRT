@@ -129,6 +129,12 @@ static struct flash_layout layouts[] = {
 		.kernel_ep	= 0x80000000,
 		.rootfs_ofs	= 0x140000,
 	}, {
+		.id		= "4Mmtk64k",
+		.fw_max_len	= 0x3d0000,
+		.kernel_la	= 0x80000000,
+		.kernel_ep	= 0x80000000,
+		.rootfs_ofs	= 0x140000,
+	}, {
 		.id		= "4MLmtk",
 		.fw_max_len	= 0x3d0000,
 		.kernel_la	= 0x80000000,
