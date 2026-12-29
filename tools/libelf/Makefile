@@ -24,6 +24,9 @@ include $(INCLUDE_DIR)/host-build.mk
 
 PKG_REMOVE_FILES :=
 
+HOST_CONFIGURE_VARS += \
+	CC="$(HOSTCC) -std=gnu17 -Wno-implicit-int -Wno-implicit-function-declaration"
+
 HOST_CONFIGURE_ARGS += \
 	--disable-shared \
 	--enable-elf64
