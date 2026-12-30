@@ -219,10 +219,10 @@ Signed-off-by: Pablo Neira Ayuso <pablo@netfilter.org>
  	if (err < 0)
  		goto err1;
  
-@@ -1480,7 +1471,7 @@ static int nf_tables_addchain(struct nft
- 
- 	return 0;
+@@ -1497,7 +1488,7 @@ static int nf_tables_addchain(struct nft
  err2:
+ 	nft_use_dec_restore(&table->use);
+ err_use:
 -	nf_tables_unregister_hooks(net, table, chain, afi->nops);
 +	nf_tables_unregister_hook(net, table, chain);
  err1:
