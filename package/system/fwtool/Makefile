@@ -8,17 +8,28 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=fwtool
-PKG_RELEASE:=2
+PKG_RELEASE:=1
+
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL=$(PROJECT_GIT)/project/fwtool.git
+PKG_SOURCE_DATE:=2025-10-03
+PKG_SOURCE_VERSION:=04cd252e4e9394ffacd51f56f1f124abc534f715
+PKG_MIRROR_HASH:=d0c72a6326aa5a5ee8360b0727075643aec63febc4849ab8f13aed315115d7ab
+CMAKE_INSTALL:=1
 
 PKG_FLAGS:=nonshared
 
+PKG_LICENSE:=GPL-2.0
 PKG_MAINTAINER := Felix Fietkau <nbd@nbd.name>
 PKG_BUILD_DEPENDS := fwtool/host
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/host-build.mk
+include $(INCLUDE_DIR)/cmake.mk
 
 HOST_BUILD_PREFIX:=$(STAGING_DIR_HOST)
+HOST_CFLAGS += -Wno-error=unused-result
+CMAKE_HOST_OPTIONS += -DCMAKE_C_FLAGS="$(HOST_CFLAGS)"
 
 define Package/fwtool
   SECTION:=utils
@@ -26,21 +37,13 @@ define Package/fwtool
   TITLE:=Utility for appending and extracting firmware metadata and signatures
 endef
 
-define Host/Compile
-	$(HOSTCC) $(HOST_CFLAGS) $(HOST_LDFLAGS) -o $(HOST_BUILD_DIR)/fwtool ./src/fwtool.c
-endef
-
 define Host/Install
 	$(INSTALL_BIN) $(HOST_BUILD_DIR)/fwtool $(1)/bin/
 endef
 
-define Build/Compile
-	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_LDFLAGS) -o $(PKG_BUILD_DIR)/fwtool ./src/fwtool.c
-endef
-
 define Package/fwtool/install
 	$(INSTALL_DIR) $(1)/usr/bin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/fwtool $(1)/usr/bin/
+	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/fwtool $(1)/usr/bin/
 endef
 
 $(eval $(call HostBuild))
