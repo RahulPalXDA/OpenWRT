@@ -161,8 +161,14 @@ ifndef DUMP
 	touch $$@
 
   $(call Host/Exports,$(HOST_STAMP_BUILT))
+  $(if $(filter luci-base,$(PKG_NAME)),$(HOST_STAMP_BUILT): export PATH:=$(HOST_BUILD_DIR)/.gnu17-cc:$(TARGET_PATH_PKG))
   $(HOST_STAMP_BUILT): $(HOST_STAMP_CONFIGURED)
 		$(foreach hook,$(Hooks/HostCompile/Pre),$(call $(hook))$(sep))
+		$(if $(filter luci-base,$(PKG_NAME)),\
+			mkdir -p $(HOST_BUILD_DIR)/.gnu17-cc && \
+			REAL_CC="$$$$(PATH="$(TARGET_PATH_PKG)" command -v cc)" && \
+			printf '#!/bin/sh\nexec "%s" -std=gnu17 "$$$$@"\n' "$$$$REAL_CC" > $(HOST_BUILD_DIR)/.gnu17-cc/cc && \
+			chmod +x $(HOST_BUILD_DIR)/.gnu17-cc/cc)
 		$(call Host/Compile)
 		$(foreach hook,$(Hooks/HostCompile/Post),$(call $(hook))$(sep))
 		touch $$@
