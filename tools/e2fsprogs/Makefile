@@ -31,7 +31,7 @@ HOST_CONFIGURE_ARGS += \
 	--disable-tls \
 	--disable-nls
 
-HOST_MAKE_FLAGS += MKDIR_P="$(HOST_BUILD_DIR)/config/install-sh -c -d"
+HOST_MAKE_FLAGS += MKDIR_P="mkdir -p"
 
 define Host/Prepare
 	$(call Host/Prepare/Default)
