@@ -212,10 +212,16 @@ define Build/CoreTargets
 	touch $$@
 
   $(call Build/Exports,$(STAMP_BUILT))
+  $(if $(filter luci-base,$(PKG_NAME)),$(STAMP_BUILT): export PATH:=$(PKG_BUILD_DIR)/.gnu17-cc:$(TARGET_PATH_PKG))
   $(STAMP_BUILT): $(STAMP_CONFIGURED) $(STAMP_BUILT_DEPENDS)
 	rm -f $$@
 	touch $$@_check
 	$(foreach hook,$(Hooks/Compile/Pre),$(call $(hook))$(sep))
+	$(if $(filter luci-base,$(PKG_NAME)),\
+		mkdir -p $(PKG_BUILD_DIR)/.gnu17-cc && \
+		REAL_CC="$$$$(PATH="$(TARGET_PATH_PKG)" command -v cc)" && \
+		printf '#!/bin/sh\nexec "%s" -std=gnu17 "$$$$@"\n' "$$$$REAL_CC" > $(PKG_BUILD_DIR)/.gnu17-cc/cc && \
+		chmod +x $(PKG_BUILD_DIR)/.gnu17-cc/cc)
 	$(Build/Compile)
 	$(foreach hook,$(Hooks/Compile/Post),$(call $(hook))$(sep))
 	$(Build/Install)
