@@ -1,0 +1,38 @@
+From 9deadfdea2110cf74a88b201d86c9f58fefabb48 Mon Sep 17 00:00:00 2001
+From: David Bauer <mail@david-bauer.net>
+Date: Tue, 3 Nov 2026 01:22:09 +0100
+Subject: [PATCH] wifi: mt76: mt7603: avoid deadlock on failed channel config
+
+The synchronous call to mt7603_mac_work locks the global
+mt76 device mutex. This can create a deadlock situation,
+as the lock was already taken in mt76_set_channel.
+
+Instead schedule the next mac_work iteration to happen immediately in
+case a reset is necessary and perform the reset asynchronously.
+
+Signed-off-by: David Bauer <mail@david-bauer.net>
+---
+--- a/mt7603/main.c
++++ b/mt7603/main.c
+@@ -183,9 +183,6 @@ mt7603_set_channel(struct mt7603_dev *dev, struct cfg80211_chan_def *def)
+ 
+ 	mt76_txq_schedule_all(&dev->mt76);
+ 
+-	ieee80211_queue_delayed_work(mt76_hw(dev), &dev->mt76.mac_work,
+-				     msecs_to_jiffies(MT7603_WATCHDOG_TIME));
+-
+ 	/* reset channel stats */
+ 	mt76_clear(dev, MT_MIB_CTL, MT_MIB_CTL_READ_CLR_DIS);
+ 	mt76_set(dev, MT_MIB_CTL,
+@@ -202,9 +199,8 @@ out:
+ 	mutex_unlock(&dev->mt76.mutex);
+ 
+ 	tasklet_enable(&dev->mt76.pre_tbtt_tasklet);
+-
+-	if (failed)
+-		mt7603_mac_work(&dev->mt76.mac_work.work);
++	ieee80211_queue_delayed_work(mt76_hw(dev), &dev->mt76.mac_work,
++				     failed ? 0 : msecs_to_jiffies(MT7603_WATCHDOG_TIME));
+ 
+ 	return ret;
+ }
