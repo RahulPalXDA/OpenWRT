@@ -1,0 +1,99 @@
+#!/bin/sh
+
+[ "$ACTION" = "ifup" ] || exit 0
+case "$INTERFACE" in
+	wan|wwan) ;;
+	*) exit 0 ;;
+esac
+
+. /lib/functions/network.sh
+
+ip_to_int() {
+	IFS=. read -r o1 o2 o3 o4 <<EOF
+$1
+EOF
+	[ -n "$o1" ] && [ -n "$o2" ] && [ -n "$o3" ] && [ -n "$o4" ] || return 1
+	echo $(( (o1 << 24) | (o2 << 16) | (o3 << 8) | o4 ))
+}
+
+cidr_to_mask() {
+	bits="$1"
+	if [ "$bits" -le 0 ] 2>/dev/null; then
+		echo 0
+	elif [ "$bits" -ge 32 ]; then
+		echo $(( 0xffffffff ))
+	else
+		echo $(( (0xffffffff << (32 - bits)) & 0xffffffff ))
+	fi
+}
+
+subnets_overlap() {
+	ip1="$1"; mask1="$2"
+	ip2="$3"; mask2="$4"
+	# Compare using the broader (smaller) mask so /16 vs /24 overlaps are caught.
+	if [ "$mask1" -lt "$mask2" ]; then
+		m="$mask1"
+	else
+		m="$mask2"
+	fi
+	[ $(( ip1 & m )) -eq $(( ip2 & m )) ]
+}
+
+netmask_to_int() {
+	case "$1" in
+		*.*.*.*) ip_to_int "$1" ;;
+		*) cidr_to_mask "$1" ;;
+	esac
+}
+
+lan_ip=$(uci -q get network.lan.ipaddr)
+lan_mask_str=$(uci -q get network.lan.netmask)
+[ -n "$lan_mask_str" ] || lan_mask_str="255.255.255.0"
+lan_int=$(ip_to_int "$lan_ip") || exit 0
+lan_mask=$(netmask_to_int "$lan_mask_str") || exit 0
+
+# Collect active uplink IPv4 CIDRs (wan and wwan).
+uplinks=""
+uplinks_str=""
+for iface in wan wwan; do
+	dev=""
+	network_get_device dev "$iface"
+	[ -n "$dev" ] || continue
+	cidr=$(ip -4 -o addr show dev "$dev" scope global 2>/dev/null | awk '{print $4; exit}')
+	[ -n "$cidr" ] || continue
+	u_ip="${cidr%/*}"
+	u_bits="${cidr#*/}"
+	u_int=$(ip_to_int "$u_ip") || continue
+	u_mask=$(cidr_to_mask "$u_bits")
+	uplinks="$uplinks $u_int:$u_mask"
+	uplinks_str="${uplinks_str:+$uplinks_str, }$iface=$u_ip/$u_bits"
+done
+
+[ -n "$uplinks" ] || exit 0
+
+conflicts() {
+	test_int="$1"
+	test_mask="$2"
+	for entry in $uplinks; do
+		u_int="${entry%%:*}"
+		u_mask="${entry#*:}"
+		if subnets_overlap "$test_int" "$test_mask" "$u_int" "$u_mask"; then
+			return 0
+		fi
+	done
+	return 1
+}
+
+conflicts "$lan_int" "$lan_mask" || exit 0
+
+for candidate in 192.168.2.1 192.168.3.1 192.168.10.1 192.168.50.1 10.20.30.1; do
+	cand_int=$(ip_to_int "$candidate") || continue
+	if ! conflicts "$cand_int" "$lan_mask"; then
+		logger -t subnet-fix "uplink ($uplinks_str) conflicts with LAN $lan_ip/$lan_mask_str; switching LAN to $candidate"
+		uci set network.lan.ipaddr="$candidate"
+		uci commit network
+		/etc/init.d/network reload
+		/etc/init.d/dnsmasq restart
+		break
+	fi
+done
