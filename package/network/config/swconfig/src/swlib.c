@@ -257,6 +257,7 @@ store_val(struct nl_msg *msg, void *arg)
 		goto error;
 	}
 
+	val->err = 0;
 	if (tb[SWITCH_ATTR_OP_VALUE_INT])
 		val->value.i = nla_get_u32(tb[SWITCH_ATTR_OP_VALUE_INT]);
 	else if (tb[SWITCH_ATTR_OP_VALUE_STR])
@@ -266,7 +267,6 @@ store_val(struct nl_msg *msg, void *arg)
 	else if (tb[SWITCH_ATTR_OP_VALUE_LINK])
 		val->err = store_link_val(msg, tb[SWITCH_ATTR_OP_VALUE_LINK], val);
 
-	val->err = 0;
 	return 0;
 
 error:
@@ -432,10 +432,12 @@ enum {
 int swlib_set_attr_string(struct switch_dev *dev, struct switch_attr *a, int port_vlan, const char *str)
 {
 	struct switch_port *ports;
-	struct switch_port_link *link;
+	struct switch_port_link *link = NULL;
 	struct switch_val val;
+	char *dup = NULL;
 	char *ptr;
 	int cmd = CMD_NONE;
+	int ret;
 
 	memset(&val, 0, sizeof(val));
 	val.port_vlan = port_vlan;
@@ -482,10 +484,14 @@ int swlib_set_attr_string(struct switch_dev *dev, struct switch_attr *a, int por
 		val.value.ports = ports;
 		break;
 	case SWITCH_TYPE_LINK:
-		link = malloc(sizeof(struct switch_port_link));
-		memset(link, 0, sizeof(struct switch_port_link));
-		ptr = (char *)str;
-		for (ptr = strtok(ptr," "); ptr; ptr = strtok(NULL, " ")) {
+		link = calloc(1, sizeof(struct switch_port_link));
+		dup = strdup(str);
+		if (!link || !dup) {
+			free(link);
+			free(dup);
+			return -1;
+		}
+		for (ptr = strtok(dup, " "); ptr; ptr = strtok(NULL, " ")) {
 			switch (cmd) {
 			case CMD_NONE:
 				if (!strcmp(ptr, "duplex"))
@@ -531,7 +537,10 @@ int swlib_set_attr_string(struct switch_dev *dev, struct switch_attr *a, int por
 	default:
 		return -1;
 	}
-	return swlib_set_attr(dev, a, &val);
+	ret = swlib_set_attr(dev, a, &val);
+	free(link);
+	free(dup);
+	return ret;
 }
 
 
