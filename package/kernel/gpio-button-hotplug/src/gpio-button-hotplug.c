@@ -633,9 +633,9 @@ static int gpio_keys_probe(struct platform_device *pdev)
 			irqflags, dev_name(&pdev->dev), bdata);
 
 		if (ret < 0) {
-			bdata->irq = 0;
 			dev_err(&pdev->dev, "failed to request irq:%d for gpio:%d\n",
 				bdata->irq, button->gpio);
+			bdata->irq = 0;
 			continue;
 		} else {
 			dev_dbg(&pdev->dev, "gpio:%d has irq:%d\n",
