@@ -40,10 +40,11 @@ int mtd_tpl_recoverflag_write(const char *mtd, const bool recovery_active)
 	struct erase_info_user erase_info;
 	struct uboot_args *args;
 	uint32_t magic;
+	ssize_t n;
 	int ret = 0;
-	int fd;
+	int fd = -1;
 
-	args = malloc(erasesize);
+	args = calloc(1, erasesize);
 	if (!args) {
 		fprintf(stderr, "Could not allocate memory!\n");
 		return -1;
@@ -57,7 +58,12 @@ int mtd_tpl_recoverflag_write(const char *mtd, const bool recovery_active)
 	}
 
 	/* read first block (containing the magic) */
-	pread(fd, args, erasesize, 0);
+	n = pread(fd, args, erasesize, 0);
+	if (n != (ssize_t)erasesize) {
+		fprintf(stderr, "failed to read block: %zd\n", n);
+		ret = -1;
+		goto out;
+	}
 
 	/* set magic to desired value */
 	magic = TPL_RECOVER_MAGIC;
@@ -81,14 +87,18 @@ int mtd_tpl_recoverflag_write(const char *mtd, const bool recovery_active)
 	/* write magic to flash */
 	args->magic = magic;
 
-	ret = pwrite(fd, args, erasesize, 0);
-	if (ret < 0)
-		fprintf(stderr, "failed to write: %i\n", ret);
+	n = pwrite(fd, args, erasesize, 0);
+	if (n != (ssize_t)erasesize) {
+		fprintf(stderr, "failed to write: %zd\n", n);
+		ret = -1;
+		goto out;
+	}
 
 	sync();
 out:
 	free(args);
-	close(fd);
+	if (fd >= 0)
+		close(fd);
 
 	return ret;
 }
