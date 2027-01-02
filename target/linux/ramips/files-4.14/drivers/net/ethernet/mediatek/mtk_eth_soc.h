@@ -52,7 +52,7 @@ enum fe_work_flag {
 #define MTK_FE_DRV_VERSION		"0.1.2"
 
 /* power of 2 to let NEXT_TX_DESP_IDX work */
-#define NUM_DMA_DESC		BIT(10)
+#define NUM_DMA_DESC		BIT(9)
 #define MAX_DMA_DESC		0xfff
 
 #define FE_DELAY_EN_INT		0x80
