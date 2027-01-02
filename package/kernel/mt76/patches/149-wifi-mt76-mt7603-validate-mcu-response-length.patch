@@ -1,0 +1,32 @@
+From 39a5d83c67088b639e6ae3744c22b798145ea4e7 Mon Sep 17 00:00:00 2001
+From: Jiale Yao <yaojiale02@163.com>
+Date: Mon, 19 Oct 2026 18:14:56 +0800
+Subject: [PATCH] wifi: mt76: mt7603: validate MCU response length
+
+The MCU response parser reads the sequence number from the receive
+descriptor without first ensuring that the descriptor is present. A
+truncated firmware response can therefore cause an out-of-bounds read.
+
+Reject responses shorter than the receive descriptor and free the skb
+before accessing the sequence number.
+
+Adapted from mainline commit 39a5d83c6708 into mt7603_mcu_msg_send().
+
+Fixes: f320d812b7bb ("mt76: implement .mcu_parse_response in struct mt76_mcu_ops")
+Signed-off-by: Jiale Yao <yaojiale02@163.com>
+---
+--- a/mt7603/mcu.c
++++ b/mt7603/mcu.c
+@@ -86,6 +86,12 @@ mt7603_mcu_msg_send(struct mt76_dev *mdev, int cmd, const void *data,
+ 			break;
+ 		}
+ 
++		if (skb->len < sizeof(*rxd)) {
++			dev_kfree_skb(skb);
++			ret = -EINVAL;
++			break;
++		}
++
+ 		rxd = (struct mt7603_mcu_rxd *)skb->data;
+ 		if (seq == rxd->seq)
+ 			check_seq = true;
