@@ -177,8 +177,19 @@ int mtd_erase_block(int fd, int offset)
 
 int mtd_write_buffer(int fd, const char *buf, int offset, int length)
 {
-	lseek(fd, offset, SEEK_SET);
-	write(fd, buf, length);
+	ssize_t written = 0;
+
+	if (lseek(fd, offset, SEEK_SET) < 0)
+		return -1;
+	while (written < length) {
+		ssize_t r = write(fd, buf + written, length - written);
+		if (r <= 0) {
+			if (r < 0 && errno == EINTR)
+				continue;
+			return -1;
+		}
+		written += r;
+	}
 	return 0;
 }
 
@@ -252,8 +263,10 @@ static int mtd_check(const char *mtd)
 		}
 
 		fd = mtd_check_open(mtd);
-		if (fd < 0)
+		if (fd < 0) {
+			free(str);
 			return 0;
+		}
 
 		if (!buf)
 			buf = malloc(erasesize);
