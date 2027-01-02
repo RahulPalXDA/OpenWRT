@@ -1,0 +1,18 @@
+--- a/mt7603/dma.c
++++ b/mt7603/dma.c
+@@ -180,11 +180,11 @@ static int mt7603_poll_tx(struct napi_st
+ 	for (i = MT_TXQ_MCU; i >= 0; i--)
+ 		mt76_queue_tx_cleanup(dev, i, false);
+ 
+-	if (napi_complete_done(napi, 0))
++	if (napi_complete_done(napi, 0)) {
+ 		mt7603_irq_enable(dev, MT_INT_TX_DONE_ALL);
+-
+-	for (i = MT_TXQ_MCU; i >= 0; i--)
+-		mt76_queue_tx_cleanup(dev, i, false);
++		for (i = MT_TXQ_MCU; i >= 0; i--)
++			mt76_queue_tx_cleanup(dev, i, false);
++	}
+ 
+ 	mt7603_mac_sta_poll(dev);
+ 
