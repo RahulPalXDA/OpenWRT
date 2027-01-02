@@ -1,0 +1,77 @@
+From 4550fb9e98104febbc98b39fdc522e0bb80c915f Mon Sep 17 00:00:00 2001
+From: Felix Fietkau <nbd@nbd.name>
+Date: Fri, 4 Feb 2022 20:11:01 +0100
+Subject: [PATCH] mt76: improve signal strength reporting
+
+Instead of just taking the maximum per-chain signal strength values,
+add an approximation for the sum of the combined signal.
+This should more accurately reflect the real signal strength, especially
+if the per-chain signal strength values are close to each other
+
+Signed-off-by: Felix Fietkau <nbd@nbd.name>
+---
+--- a/mac80211.c
++++ b/mac80211.c
+@@ -555,6 +555,35 @@ void mt76_wcid_key_setup(struct mt76_dev *dev, struct mt76_wcid *wcid,
+ }
+ EXPORT_SYMBOL(mt76_wcid_key_setup);
+ 
++static int
++mt76_rx_signal(struct mt76_rx_status *status)
++{
++	s8 *chain_signal = status->chain_signal;
++	int signal = -128;
++	u8 chains;
++
++	for (chains = status->chains; chains; chains >>= 1, chain_signal++) {
++		int cur, diff;
++
++		if (!(chains & BIT(0)))
++			continue;
++
++		cur = *chain_signal;
++		if (cur > signal)
++			swap(cur, signal);
++
++		diff = signal - cur;
++		if (diff == 0)
++			signal += 3;
++		else if (diff <= 2)
++			signal += 2;
++		else if (diff <= 6)
++			signal += 1;
++	}
++
++	return signal;
++}
++
+ static struct ieee80211_sta *mt76_rx_convert(struct sk_buff *skb)
+ {
+ 	struct ieee80211_rx_status *status = IEEE80211_SKB_RXCB(skb);
+@@ -571,9 +600,11 @@ static struct ieee80211_sta *mt76_rx_convert(struct sk_buff *skb)
+ 	status->rate_idx = mstat.rate_idx;
+ 	status->nss = mstat.nss;
+ 	status->band = mstat.band;
+-	status->signal = mstat.signal;
+ 	status->chains = mstat.chains;
+ 	status->ampdu_reference = mstat.ampdu_ref;
++	status->signal = mt76_rx_signal(&mstat);
++	if (status->signal <= -128)
++		status->flag |= RX_FLAG_NO_SIGNAL_VAL;
+ 
+ 	BUILD_BUG_ON(sizeof(mstat) > sizeof(skb->cb));
+ 	BUILD_BUG_ON(sizeof(status->chain_signal) !=
+--- a/mt7603/mac.c
++++ b/mt7603/mac.c
+@@ -653,11 +653,6 @@ mt7603_mac_fill_rx(struct mt7603_dev *dev, struct sk_buff *skb)
+ 		status->chain_signal[1] = FIELD_GET(MT_RXV4_IB_RSSI1, rxdg3) +
+ 					  dev->rssi_offset[1];
+ 
+-		status->signal = status->chain_signal[0];
+-		if (status->chains & BIT(1))
+-			status->signal = max(status->signal,
+-					     status->chain_signal[1]);
+-
+ 		if (FIELD_GET(MT_RXV1_FRAME_MODE, rxdg0) == 1)
+ 			status->bw = RATE_INFO_BW_40;
+ 
