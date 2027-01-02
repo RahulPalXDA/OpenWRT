@@ -3,6 +3,8 @@
 #
 
 mtk-eth-soc-y					+= mtk_eth_soc.o ethtool.o
+CFLAGS_mtk_eth_soc.o				+= -O2 -mtune=24kc
+CFLAGS_esw_rt3050.o				+= -O2 -mtune=24kc
 
 mtk-eth-soc-$(CONFIG_NET_MEDIATEK_MDIO)		+= mdio.o
 mtk-eth-soc-$(CONFIG_NET_MEDIATEK_MDIO_RT2880)	+= mdio_rt2880.o
