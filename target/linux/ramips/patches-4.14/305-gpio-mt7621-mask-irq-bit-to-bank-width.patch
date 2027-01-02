@@ -1,0 +1,70 @@
+From: RahulPalXDA <RahulPal.Inbox@gmail.com>
+Subject: [PATCH] gpio: mt7621: mask IRQ bit offset to bank width
+
+mediatek_gpio_irq_unmask(), mediatek_gpio_irq_mask(), and
+mediatek_gpio_irq_type() pass the raw d->hwirq value to BIT() instead of
+the pin offset within the 32-pin bank. On banks 1 and 2 (hwirq >= 32),
+this invokes an undefined shift on 32-bit unsigned long.
+
+Mask the bit offset with d->hwirq % MTK_BANK_WIDTH so IRQ enable, disable,
+and edge-type configuration always target the intended register bit.
+
+---
+--- a/drivers/gpio/gpio-mt7621.c
++++ b/drivers/gpio/gpio-mt7621.c
+@@ -209,8 +209,8 @@
+ static void
+ mediatek_gpio_irq_unmask(struct irq_data *d)
+ {
+-	int pin = d->hwirq;
+-	int bank = pin / 32;
++	int pin = d->hwirq % MTK_BANK_WIDTH;
++	int bank = d->hwirq / MTK_BANK_WIDTH;
+ 	struct mtk_gc *rg = gc_map[bank];
+ 	unsigned long flags;
+ 	u32 rise, fall;
+@@ -222,16 +222,16 @@
+ 	fall = mtk_gpio_r32(rg, GPIO_REG_FEDGE);
+ 
+ 	spin_lock_irqsave(&rg->lock, flags);
+-	mtk_gpio_w32(rg, GPIO_REG_REDGE, rise | (BIT(d->hwirq) & rg->rising));
+-	mtk_gpio_w32(rg, GPIO_REG_FEDGE, fall | (BIT(d->hwirq) & rg->falling));
++	mtk_gpio_w32(rg, GPIO_REG_REDGE, rise | (BIT(pin) & rg->rising));
++	mtk_gpio_w32(rg, GPIO_REG_FEDGE, fall | (BIT(pin) & rg->falling));
+ 	spin_unlock_irqrestore(&rg->lock, flags);
+ }
+ 
+ static void
+ mediatek_gpio_irq_mask(struct irq_data *d)
+ {
+-	int pin = d->hwirq;
+-	int bank = pin / 32;
++	int pin = d->hwirq % MTK_BANK_WIDTH;
++	int bank = d->hwirq / MTK_BANK_WIDTH;
+ 	struct mtk_gc *rg = gc_map[bank];
+ 	unsigned long flags;
+ 	u32 rise, fall;
+@@ -243,18 +243,18 @@
+ 	fall = mtk_gpio_r32(rg, GPIO_REG_FEDGE);
+ 
+ 	spin_lock_irqsave(&rg->lock, flags);
+-	mtk_gpio_w32(rg, GPIO_REG_FEDGE, fall & ~BIT(d->hwirq));
+-	mtk_gpio_w32(rg, GPIO_REG_REDGE, rise & ~BIT(d->hwirq));
++	mtk_gpio_w32(rg, GPIO_REG_FEDGE, fall & ~BIT(pin));
++	mtk_gpio_w32(rg, GPIO_REG_REDGE, rise & ~BIT(pin));
+ 	spin_unlock_irqrestore(&rg->lock, flags);
+ }
+ 
+ static int
+ mediatek_gpio_irq_type(struct irq_data *d, unsigned int type)
+ {
+-	int pin = d->hwirq;
+-	int bank = pin / 32;
++	int pin = d->hwirq % MTK_BANK_WIDTH;
++	int bank = d->hwirq / MTK_BANK_WIDTH;
+ 	struct mtk_gc *rg = gc_map[bank];
+-	u32 mask = BIT(d->hwirq);
++	u32 mask = BIT(pin);
+ 
+ 	if (!rg)
+ 		return -1;
